@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ML.ai Chat</title>
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 20px auto; }
+  #chat { border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: auto; }
+  .user { text-align: right; margin: 8px 0; }
+  .bot { text-align: left; margin: 8px 0; }
+  .user span, .bot span { display: inline-block; padding: 8px 12px; border-radius: 12px; }
+  .user span { background: #dcf8c6; }
+  .bot span { background: #f1f1f1; }
+  input, select, button { padding: 8px; margin: 4px 0; }
+  #msg { width: 60%; }
+</style>
+</head>
+<body>
+
+<h2>ML.ai Chat</h2>
+
+<div>
+  <label>Model:</label>
+  <select id="model">
+    <option value="ChatGPT 6.1 Sol">ChatGPT 6.1 Sol</option>
+    <option value="Claude Opus 5.5">Claude Opus 5.5</option>
+  </select>
+
+  <label>Thinking:</label>
+  <select id="thinking">
+    <option value="low">ต่ำ</option>
+    <option value="medium" selected>กลาง</option>
+    <option value="high">สูง</option>
+  </select>
+</div>
+
+<div id="chat"></div>
+
+<input id="msg" placeholder="พิมพ์ข้อความ...">
+<button onclick="send()">ส่ง</button>
+
+<script>
+const API_KEY = "mlai_sk_eSxdS4ijul6XZI4m8fAvyNPJpiTcKJ7tY0ZiroI5"; // ใส่ key จริงของคุณ
+const ROUTINE_ID = "72bb3800-6cd0-494c-9368-55d38f0ea585";
+
+async function send() {
+  const msg = document.getElementById("msg").value;
+  const model = document.getElementById("model").value;
+  const thinking = document.getElementById("thinking").value;
+
+  if (!msg) return;
+
+  addMessage("user", msg);
+  document.getElementById("msg").value = "";
+
+  const input = `โปรดใช้โมเดล ${model} และ effort/thinking ระดับ ${thinking}\n\n${msg}`;
+
+  try {
+    const res = await fetch(
+      `https://code.ml.ai/api/routines/${ROUTINE_ID}/run`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${API_KEY}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": `chat-${Date.now()}`
+        },
+        body: JSON.stringify({ input })
+      }
+    );
+
+    const data = await res.json();
+    console.log(data);
+
+    if (res.ok) {
+      addMessage("bot", "ส่งงานไป ML.ai แล้ว รอ routine ประมวลผล");
+    } else {
+      addMessage("bot", "Error: " + JSON.stringify(data));
+    }
+  } catch (err) {
+    addMessage("bot", "Fetch failed: " + err.message);
+  }
+}
+
+function addMessage(role, text) {
+  const div = document.createElement("div");
+  div.className = role;
+  div.innerHTML = `<span>${text}</span>`;
+  document.getElementById("chat").appendChild(div);
+  document.getElementById("chat").scrollTop =
+    document.getElementById("chat").scrollHeight;
+}
+</script>
+
+</body>
+</html>
